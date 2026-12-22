@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniRoute — نموذج تفاعلي (امر زياد صالح | 20224535)</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-fg: #ffffff;
+      --border: #cbd5e1;
+      --warn-bg: #fffbeb;
+      --warn-fg: #92400e;
+      --ok-bg: #ecfdf5;
+      --ok-fg: #065f46;
+      --font: 16px;
+    }
+    body.large-font { --font: 20px; }
+    body.high-contrast {
+      --bg: #000000;
+      --card: #111111;
+      --text: #ffffff;
+      --muted: #fde047;
+      --primary: #fde047;
+      --primary-fg: #000000;
+      --border: #ffffff;
+      --warn-bg: #261a00;
+      --warn-fg: #fde047;
+      --ok-bg: #052e16;
+      --ok-fg: #86efac;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: var(--font);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 480px; margin: 0 auto; }
+    .header-meta {
+      font-size: 0.85em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .a11y { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .a11y button {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .muted { color: var(--muted); font-size: 0.92em; }
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1em;
+      cursor: pointer;
+      text-align: right;
+    }
+    .btn-center { text-align: center; }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border: none;
+      font-weight: 700;
+      text-align: center;
+    }
+    .route.selected {
+      outline: 3px solid var(--primary);
+      font-weight: 700;
+    }
+    .notice {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      border: 2px solid var(--warn-fg);
+    }
+    .ok-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border: 2px solid var(--ok-fg);
+    }
+    label { display: block; margin-top: 12px; font-weight: 600; }
+    input, select {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px;
+      margin-top: 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1em;
+    }
+    .notes {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      font-size: 0.85em;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header-meta">
+      نموذج UniRoute التفاعلي (HCI) — الطالب: امر زياد صالح (20224535)
+    </div>
+
+    <div class="a11y" aria-label="أدوات إتاحة الوصول">
+      <button type="button" onclick="document.body.classList.toggle('large-font')">تكبير الخط A+</button>
+      <button type="button" onclick="document.body.classList.toggle('high-contrast')">تباين عالٍ</button>
+      <button type="button" onclick="toggleTextAlert()">حالة نصية فقط</button>
+      <button type="button" onclick="toggleOffline()">وضع بدون إنترنت</button>
+    </div>
+
+    <div id="textAlert" class="notice" role="status">
+      بديل نصي: حالة الباص، مستوى المقاعد، وتنبيهات المواقف تُعرض بصرياً بالأيقونات والنصوص دون الحاجة لصوت.
+    </div>
+
+    <div id="offlineBanner" class="notice" role="alert">
+      انقطاع الشبكة / إشارة ضعيفة: يتم عرض آخر زمن وصول محفوظ (ETA) مع الحفاظ على اختيارك الحالي.
+      <button type="button" class="btn btn-center" onclick="retrySync()">إعادة محاولة الاتصال</button>
+    </div>
+
+    <main class="card">
+      <!-- الشاشة 1: المسارات وزمن الوصول -->
+      <section id="s1" class="screen active">
+        <h1>UniRoute</h1>
+        <p class="muted">المسار المثالي: اختر مسار باص الجامعة، تحقق من زمن الوصول، واضبط تنبيه موقف أو دبوس دراسة.</p>
+
+        <button type="button" class="btn route" onclick="pickRoute(this, 'مسار البوابة 1', '6 دقائق', 'المقاعد: متوسطة')">
+          [أيقونة باص] مسار البوابة 1 — الوصول خلال 6 دقائق (المقاعد: متوسطة)
+        </button>
+        <button type="button" class="btn route" onclick="pickRoute(this, 'سريع المكتبة', '12 دقيقة', 'المقاعد: متاحة')">
+          [أيقونة باص] سريع المكتبة — الوصول خلال 12 دقيقة (المقاعد: متاحة)
+        </button>
+
+        <button type="button" class="btn btn-center" onclick="simDelay()">حالة نادرة: محاكاة تأخر GPS</button>
+        <div id="delayBox" class="notice" role="alert">
+          تأخرت إشارة GPS. آخر زمن وصول محفوظ لـ <strong id="delayRoute">مسار البوابة 1</strong> هو 11 دقيقة.
+          <button type="button" class="btn btn-primary" onclick="useCached()">المتابعة بالزمن المحفوظ</button>
+        </div>
+
+        <div id="s1Err" class="notice" role="alert"></div>
+        <button type="button" class="btn btn-primary" onclick="goStep2()">التالي: تنبيه الموقف ودبوس الدراسة</button>
+      </section>
+
+      <!-- الشاشة 2: تنبيه الموقف ودبوس الدراسة -->
+      <section id="s2" class="screen">
+        <h2>تنبيه الموقف ودبوس الدراسة</h2>
+        <p class="muted">المسار المختار: <strong id="routeLabel"></strong></p>
+
+        <label for="stopCode">رمز الموقف (مثال: S-04 أو م-04)</label>
+        <input id="stopCode" type="text" placeholder="S-04" />
+
+        <label for="leadTime">نبّهني قبل الوصول بـ</label>
+        <select id="leadTime">
+          <option value="3 دقائق">قبل 3 دقائق</option>
+          <option value="5 دقائق">قبل 5 دقائق</option>
+        </select>
+
+        <label for="studyPin">مكان دراسة قصير بعد المحاضرة (اختياري)</label>
+        <select id="studyPin">
+          <option value="None">بدون دبوس دراسة</option>
+          <option value="طاولات المكتبة الأرضية (20 دقيقة)">طاولات المكتبة الأرضية (20 دقيقة)</option>
+          <option value="مقاعد ساحة الهندسة (15 دقيقة)">مقاعد ساحة الهندسة (15 دقيقة)</option>
+        </select>
+
+        <div id="valBox" class="notice" role="alert"></div>
+        <button type="button" class="btn btn-primary" onclick="confirmAlert()">تأكيد التنبيه</button>
+        <button type="button" class="btn btn-center" onclick="show('s1')">العودة إلى المسارات</button>
+      </section>
+
+      <!-- الشاشة 3: التأكيد -->
+      <section id="s3" class="screen">
+        <h2>التنبيه مفعّل</h2>
+        <div class="ok-box">
+          <p id="summary"></p>
+        </div>
+        <button type="button" class="btn btn-center" onclick="show('s1')">فحص مسار آخر</button>
+      </section>
+    </main>
+
+    <div class="notes">
+      <strong>ملاحظات النموذج:</strong> يغطي قصص ليلى وطارق ونادية؛ ويعالج تأخر GPS، والحفظ دون إنترنت، ورمز الموقف غير الصالح؛ ويتضمن 4 أدوات لإتاحة الوصول.
+    </div>
+  </div>
+
+  <script>
+    let selectedRoute = '';
+    let selectedEta = '';
+    let selectedSeats = '';
+    let isOffline = false;
+
+    function show(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function toggleTextAlert() {
+      const el = document.getElementById('textAlert');
+      el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function toggleOffline() {
+      isOffline = !isOffline;
+      document.getElementById('offlineBanner').style.display = isOffline ? 'block' : 'none';
+    }
+
+    function retrySync() {
+      isOffline = false;
+      document.getElementById('offlineBanner').style.display = 'none';
+    }
+
+    function pickRoute(btn, name, eta, seats) {
+      document.querySelectorAll('.route').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedRoute = name;
+      selectedEta = isOffline ? '11 دقيقة (محفوظ)' : eta;
+      selectedSeats = seats;
+      document.getElementById('delayBox').style.display = 'none';
+      document.getElementById('s1Err').style.display = 'none';
+    }
+
+    function simDelay() {
+      if (!selectedRoute) {
+        selectedRoute = 'مسار البوابة 1';
+        selectedSeats = 'المقاعد: متوسطة';
+      }
+      selectedEta = '11 دقيقة (محفوظ)';
+      document.getElementById('delayRoute').textContent = selectedRoute;
+      document.getElementById('delayBox').style.display = 'block';
+    }
+
+    function useCached() {
+      selectedEta = '11 دقيقة (محفوظ)';
+      document.getElementById('delayBox').style.display = 'none';
+      goStep2();
+    }
+
+    function goStep2() {
+      const err = document.getElementById('s1Err');
+      if (!selectedRoute) {
+        err.textContent = 'يرجى اختيار مسار باص أولاً قبل المتابعة.';
+        err.style.display = 'block';
+        return;
+      }
+      err.style.display = 'none';
+      document.getElementById('routeLabel').textContent =
+        `${selectedRoute} — الوصول ${selectedEta} (${selectedSeats})`;
+      document.getElementById('valBox').style.display = 'none';
+      show('s2');
+    }
+
+    function confirmAlert() {
+      const stop = document.getElementById('stopCode').value.trim().toUpperCase();
+      const box = document.getElementById('valBox');
+      if (!/^[A-Z\u0600-\u06FF]-\d{2}$/.test(stop)) {
+        box.textContent = 'أدخل رمز موقف صالحاً مثل S-04 أو G-01 أو م-04.';
+        box.style.display = 'block';
+        return;
+      }
+      const lead = document.getElementById('leadTime').value;
+      const pin = document.getElementById('studyPin').value;
+      const pinText = pin === 'None' ? 'لم يُضَف دبوس دراسة.' : `تم الانضمام إلى دبوس الدراسة: ${pin}.`;
+      document.getElementById('summary').textContent =
+        `تم تأكيد التنبيه لمسار ${selectedRoute} عند الموقف ${stop}، ${lead} قبل الوصول (${selectedEta}). ${pinText}`;
+      show('s3');
+    }
+  </script>
+</body>
+</html>
